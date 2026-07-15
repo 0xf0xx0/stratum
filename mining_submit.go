@@ -19,7 +19,11 @@ type MiningSubmitParams struct {
 	Time        uint32 // proof timestamp
 	Nonce       uint32 // gets put into the block header
 	Extranonce2 []byte // gets put into the coinbase
-	VersionMask uint32 // block version + VersionMask = proof version
+	// 	(jobVersion & ~mask) | (VersionMask & mask) = proof version
+	//
+	// this is actually a uint32, but -1 means unset; this is to avoid
+	// the slightly slower pointer deref
+	VersionMask int32
 }
 
 // FromRequest parses the [MiningSubmitParams] from a [Request].
@@ -58,6 +62,7 @@ func (p *MiningSubmitParams) FromRequest(r *Request) error {
 		return errors.New("invalid nonce (not string)")
 	}
 
+	p.VersionMask = -1
 	if len(r.Params) == 6 {
 		rawVersionMask, ok := r.Params[5].(string)
 		if !ok {
@@ -75,7 +80,7 @@ func (p *MiningSubmitParams) FromRequest(r *Request) error {
 			return err
 		}
 
-		p.VersionMask = versionMask
+		p.VersionMask = int32(versionMask)
 	}
 
 	var err error
@@ -100,9 +105,9 @@ func (p *MiningSubmitParams) FromRequest(r *Request) error {
 // ToRequest creates a [Request] from the [MiningSubmitParams].
 func (p *MiningSubmitParams) ToRequest(id MessageID) *Request {
 	var sx []any
-	if p.VersionMask != 0 {
+	if p.VersionMask > -1 {
 		sx = make([]any, 6)
-		sx[5] = encodeLittleEndian(p.VersionMask)
+		sx[5] = encodeLittleEndian(uint32(p.VersionMask))
 	} else {
 		sx = make([]any, 5)
 	}

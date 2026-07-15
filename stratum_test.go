@@ -59,6 +59,36 @@ func TestClientReconnect(t *testing.T) {
 	}
 }
 
+func BenchmarkMarshal(b *testing.B) {
+	m := stratum.MiningSubmitParams{
+		Name:        "bc1qfakeaddr.bitaxe",
+		JobID:       "101",
+		Time:        1620000000,
+		Nonce:       0,
+		Extranonce2: []byte{69, 69, 69, 69, 69, 69},
+		VersionMask: 0x202049,
+	}
+	r := m.ToRequest(20)
+	// bin, _ := r.Marshal()
+	// b.Logf("marshal: %s", bin)
+	for b.Loop() {
+		_, err := r.Marshal()
+		if err != nil {
+			b.Fatalf("marshal error: %s", err)
+		}
+	}
+}
+func BenchmarkUnmarshal(b *testing.B) {
+	bin := []byte(`{"id":20,"method":"mining.submit","params":["bc1qfakeaddr.bitaxe","101","454545454545","608f3d00","00000000","49202000"]}`)
+	r := &stratum.Request{}
+	for b.Loop() {
+		err := r.Unmarshal(bin)
+		if err != nil {
+			b.Fatalf("unmarshal error: %s", err)
+		}
+	}
+}
+
 func makeRequest(msg string) *stratum.Request {
 	r := &stratum.Request{}
 	r.Unmarshal([]byte(msg))

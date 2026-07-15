@@ -3,9 +3,14 @@ package stratum
 
 import (
 	"errors"
+	"io"
 
 	"github.com/bytedance/sonic"
 )
+
+// var s = sonic.ConfigDefault
+
+var s = sonic.ConfigFastest
 
 // MessageID is a unique numerical identifier that is different for each notification and request / response.
 // TODO: do we even need this as a "type"?
@@ -29,6 +34,12 @@ type Message interface {
 type Notification struct {
 	Method string `json:"method"`
 	Params []any  `json:"params"`
+}
+
+func NewStream(r io.Reader, w io.Writer) (sonic.Encoder, sonic.Decoder) {
+	enc := s.NewEncoder(w)
+	dec := s.NewDecoder(r)
+	return enc, dec
 }
 
 // NewNotification creates a new [Notification] with the given method and params.
@@ -118,7 +129,7 @@ func (r *Request) Marshal() ([]byte, error) {
 	if r.Method == "" {
 		return []byte{}, errors.New("invalid method")
 	}
-	marshalled, err := sonic.Marshal(r)
+	marshalled, err := s.Marshal(r)
 	if err != nil {
 		return []byte{}, err
 	}
@@ -127,7 +138,7 @@ func (r *Request) Marshal() ([]byte, error) {
 
 // Unmarshal parses JSON into a [Request].
 func (r *Request) Unmarshal(j []byte) error {
-	err := sonic.Unmarshal(j, r)
+	err := s.Unmarshal(j, r)
 	if err != nil {
 		return err
 	}
@@ -146,7 +157,7 @@ func (res *Response) GetMethod() Method {
 
 // Marshal returns the JSON-encoded [Response] with a trailing newline.
 func (r *Response) Marshal() ([]byte, error) {
-	marshalled, err := sonic.Marshal(r)
+	marshalled, err := s.Marshal(r)
 	if err != nil {
 		return []byte{}, err
 	}
@@ -155,7 +166,7 @@ func (r *Response) Marshal() ([]byte, error) {
 
 // Unmarshal parses JSON into the [Response].
 func (r *Response) Unmarshal(j []byte) error {
-	err := sonic.Unmarshal(j, r)
+	err := s.Unmarshal(j, r)
 	if err != nil {
 		return err
 	}
@@ -174,7 +185,7 @@ func (r *Notification) Marshal() ([]byte, error) {
 		return []byte{}, errors.New("invalid method")
 	}
 
-	marshalled, err := sonic.Marshal(r)
+	marshalled, err := s.Marshal(r)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +194,7 @@ func (r *Notification) Marshal() ([]byte, error) {
 
 // Unmarshal parses JSON into the [Notification].
 func (r *Notification) Unmarshal(j []byte) error {
-	err := sonic.Unmarshal(j, r)
+	err := s.Unmarshal(j, r)
 	if err != nil {
 		return err
 	}
