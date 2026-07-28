@@ -12,6 +12,7 @@ type ErrorCode = uint32
 // The Stratum protocol does not define any error codes.
 // Each pool has its own set of errors, apparently.
 // You can define your own.
+// TODO: define the most common error messages
 const (
 	None ErrorCode = iota
 )

@@ -150,9 +150,9 @@ func (r *Request) Unmarshal(j []byte) error {
 	return nil
 }
 
-// GetMethod returns the [Method] of the [Response].
+// GetMethod returns [MethodResponse].
 func (res *Response) GetMethod() Method {
-	return MethodUnknown
+	return MethodResponse
 }
 
 // Marshal returns the JSON-encoded [Response] with a trailing newline.

@@ -9,6 +9,8 @@ type Method uint8
 const (
 	// MethodUnknown is unknown.
 	MethodUnknown Method = iota
+	// For responses to requests
+	MethodResponse
 	MethodClientGetVersion
 	MethodClientReconnect
 	MethodClientShowMessage
