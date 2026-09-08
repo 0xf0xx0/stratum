@@ -37,6 +37,6 @@ func (p *MiningSetExtranonceParams) FromNotification(n *Notification) error {
 }
 
 // ToNotification creates a [Notification] from the [MiningSetExtranonceParams].
-func (p *MiningSetExtranonceParams) ToNotification(id MessageID) *Notification {
+func (p *MiningSetExtranonceParams) ToNotification() *Notification {
 	return NewNotification(MethodMiningSetExtranonce, []any{p.Extranonce1.String(), p.Extranonce2Size})
 }

@@ -34,6 +34,7 @@ type Message interface {
 type Notification struct {
 	Method string `json:"method"`
 	Params []any  `json:"params"`
+	ID     *any   `json:"id"` // MUST be left nil
 }
 
 func NewStream(r io.Reader, w io.Writer) (sonic.Encoder, sonic.Decoder) {
@@ -48,6 +49,7 @@ func NewNotification(m Method, params []any) *Notification {
 	return &Notification{
 		Method: n,
 		Params: params,
+		ID:     nil,
 	}
 }
 
@@ -80,7 +82,7 @@ func NewRequest(id MessageID, method Method, params []any) *Request {
 type Response struct {
 	MessageID MessageID `json:"id"`
 	Result    any       `json:"result"`
-	Error     *Error    `json:"error,omitempty"`
+	Error     *Error    `json:"error"`
 }
 
 // NewResponse creates a new [Response] with the given id and result.
