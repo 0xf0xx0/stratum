@@ -37,20 +37,28 @@ func (p *MiningSubscribeParams) FromRequest(r *Request) error {
 	}
 
 	/// FIXME: whatsminer/1.1 requests an 8-byte en1?? why bruh
-	// idstr, ok := r.Params[1].(string)
-	// if !ok {
-	// 	return errors.New("invalid session id (string)")
-	// }
-	// if len(idstr) > 8 {
-	// 	return errors.New("invalid session id (expected 4 bytes)")
-	// }
+	idstr, ok := r.Params[1].(string)
+	if !ok {
+		return errors.New("invalid session id (string)")
+	}
+	if len(idstr) < 8 {
+		return errors.New("invalid session id (expected 4 bytes)")
+	}
 
-	// id, err := DecodeID(idstr)
-	// if err != nil {
-	// 	return err
-	// }
+	/// extranonce1 may get truncated??
+	/// from cks bitcointalk thread:
+	//
+	// [2013-02-25 10:33:00] SEND: {"id": 2, "method": "mining.subscribe", "params": ["cgminer/2.10.5", "02000000b507a8fd1ea2b7d9cdec867086f6935228aba1540154f83930377ea5a2e37108"]}
+	// [2013-02-25 10:33:00] RECVD: {"result": [[["mining.notify", "02000000c33cfaa37a964c2ba76c78b99dc170a1b1fe7a5fe025f72e89afba7fc6f23d0e"], ["mining.set_difficulty", "02000000c33cfaa37a964c2ba76c78b99dc170a1b1fe7a5fe025f72e89afba7fc6f23d0e2"]], "02000000", 4], "id": 2, "error": null}
+	// [2013-02-25 10:33:00] Pool 0 stratum session id: 02000000c33cfaa37a964c2ba76c78b99dc170a1b1fe7a5fe025f72e89afba7fc6f23d0e
+	// [2013-02-25 10:33:00] Pool 0 confirmed mining.subscribe with extranonce1 02000000 extran2size 4
+	/// cgminer logs pool en1 directly, meaning pool truncates!
+	id, err := DecodeID(idstr[:8])
+	if err != nil {
+		return err
+	}
 
-	// p.Extranonce1 = &id
+	p.Extranonce1 = &id
 	return nil
 }
 
