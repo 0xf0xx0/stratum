@@ -72,7 +72,7 @@ func (p *MiningConfigureParams) GetVersionRolling() (*VersionRollingConfiguratio
 	b, ok := p.Parameters["version-rolling.min-bit-count"]
 	mbc := uint64(0)
 	if ok {
-		mbc = b.(uint64)
+		mbc = uint64(b.(float64))
 		if mbc > 255 {
 			return nil, errors.New("min-bit-count > 255")
 		}
