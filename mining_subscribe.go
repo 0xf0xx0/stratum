@@ -18,8 +18,11 @@ func (p *MiningSubscribeParams) FromRequest(r *Request) error {
 		return errors.New("incorrect method")
 	}
 	l := len(r.Params)
-	if l == 0 || l > 2 {
+	if l > 2 {
 		return errors.New("invalid parameter length; must be 1 or 2")
+	}
+	if l == 0 {
+		return nil
 	}
 
 	var ok bool
@@ -33,17 +36,21 @@ func (p *MiningSubscribeParams) FromRequest(r *Request) error {
 		return nil
 	}
 
-	idstr, ok := r.Params[1].(string)
-	if !ok {
-		return errors.New("invalid session id (string)")
-	}
+	/// FIXME: whatsminer/1.1 requests an 8-byte en1?? why bruh
+	// idstr, ok := r.Params[1].(string)
+	// if !ok {
+	// 	return errors.New("invalid session id (string)")
+	// }
+	// if len(idstr) > 8 {
+	// 	return errors.New("invalid session id (expected 4 bytes)")
+	// }
 
-	id, err := DecodeID(idstr)
-	if err != nil {
-		return err
-	}
+	// id, err := DecodeID(idstr)
+	// if err != nil {
+	// 	return err
+	// }
 
-	p.Extranonce1 = &id
+	// p.Extranonce1 = &id
 	return nil
 }
 
