@@ -13,6 +13,7 @@ type MiningSubscribeParams struct {
 }
 
 // FromRequest parses the [MiningSubscribeParams] from a [Request].
+// NOTE: The provided extranonce1 will be truncated to 4 bytes if longer.
 func (p *MiningSubscribeParams) FromRequest(r *Request) error {
 	if r.Method != MethodMiningSubscribe.String() {
 		return errors.New("incorrect method")
