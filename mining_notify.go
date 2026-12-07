@@ -57,15 +57,6 @@ func (p *MiningNotifyParams) FromNotification(n *Notification) error {
 	if !ok {
 		return errors.New("invalid merkle branches type (not []string)")
 	}
-	branches := make([]string, len(mb))
-	for i := range mb {
-		s, ok := mb[i].(string)
-		if !ok {
-			return errors.New("invalid merkle branch type (not string)")
-		}
-		branches[i] = s
-	}
-
 	version, ok := n.Params[5].(string)
 	if !ok {
 		return errors.New("invalid version (not string)")
@@ -119,9 +110,13 @@ func (p *MiningNotifyParams) FromNotification(n *Notification) error {
 		return errors.New("invalid version: " + err.Error())
 	}
 
-	p.MerkleBranches = make([][]byte, len(branches))
-	for i := range branches {
-		p.MerkleBranches[i], err = hex.DecodeString(branches[i])
+	p.MerkleBranches = make([][]byte, len(mb))
+	for i := range mb {
+		branch, ok := mb[i].(string)
+		if !ok {
+			return errors.New("invalid merkle branch type (not string)")
+		}
+		p.MerkleBranches[i], err = hex.DecodeString(branch)
 		if err != nil || len(p.MerkleBranches[i]) != 32 {
 			return errors.New("invalid merkle branch length (not 32)")
 		}
@@ -135,7 +130,18 @@ func (n *MiningNotifyParams) ToNotification() *Notification {
 	params := make([]any, 9)
 
 	params[0] = n.JobID
-	params[1] = hex.EncodeToString(swapWordEndianness(n.PrevBlockHash[:]))
+	var prevBlockHash chainhash.Hash
+	if n.PrevBlockHash != nil {
+		prevBlockHash = *n.PrevBlockHash
+	}
+	var swappedHash [chainhash.HashSize]byte
+	for i := 0; i < len(swappedHash); i += 4 {
+		swappedHash[i] = prevBlockHash[i+3]
+		swappedHash[i+1] = prevBlockHash[i+2]
+		swappedHash[i+2] = prevBlockHash[i+1]
+		swappedHash[i+3] = prevBlockHash[i]
+	}
+	params[1] = hex.EncodeToString(swappedHash[:])
 	params[2] = hex.EncodeToString(n.CoinbasePart1)
 	params[3] = hex.EncodeToString(n.CoinbasePart2)
 

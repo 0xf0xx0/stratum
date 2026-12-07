@@ -53,6 +53,17 @@ func NewNotification(m Method, params []any) *Notification {
 	}
 }
 
+func marshalMessage(message any) ([]byte, error) {
+	encoded, err := s.MarshalToString(message)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]byte, len(encoded)+1)
+	copy(out, encoded)
+	out[len(encoded)] = '\n'
+	return out, nil
+}
+
 // Request is for methods that require a [Response].
 // Automatically appends a newline when marshalling.
 // Implements [Message].
@@ -131,11 +142,11 @@ func (r *Request) Marshal() ([]byte, error) {
 	if r.Method == "" {
 		return []byte{}, errors.New("invalid method")
 	}
-	marshalled, err := s.Marshal(r)
+	marshalled, err := marshalMessage(r)
 	if err != nil {
 		return []byte{}, err
 	}
-	return append(marshalled, '\n'), nil
+	return marshalled, nil
 }
 
 // Unmarshal parses JSON into a [Request].
@@ -159,11 +170,11 @@ func (res *Response) GetMethod() Method {
 
 // Marshal returns the JSON-encoded [Response] with a trailing newline.
 func (r *Response) Marshal() ([]byte, error) {
-	marshalled, err := s.Marshal(r)
+	marshalled, err := marshalMessage(r)
 	if err != nil {
 		return []byte{}, err
 	}
-	return append(marshalled, '\n'), nil
+	return marshalled, nil
 }
 
 // Unmarshal parses JSON into the [Response].
@@ -187,11 +198,11 @@ func (r *Notification) Marshal() ([]byte, error) {
 		return []byte{}, errors.New("invalid method")
 	}
 
-	marshalled, err := s.Marshal(r)
+	marshalled, err := marshalMessage(r)
 	if err != nil {
 		return nil, err
 	}
-	return append(marshalled, '\n'), nil
+	return marshalled, nil
 }
 
 // Unmarshal parses JSON into the [Notification].

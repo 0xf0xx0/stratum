@@ -3,6 +3,7 @@ package stratum
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 )
 
@@ -38,11 +39,22 @@ func (p *MiningConfigureParams) FromRequest(r *Request) error {
 	if !ok {
 		return errors.New("invalid supported format")
 	}
-	p.Supported = make([]string, len(supported))
-	for idx, s := range supported {
-		p.Supported[idx] = s.(string)
+	extensions := make([]string, len(supported))
+	for idx, extension := range supported {
+		var ok bool
+		extensions[idx], ok = extension.(string)
+		if !ok {
+			return errors.New("invalid supported extension format")
+		}
 	}
-	p.Parameters = r.Params[1].(map[string]any)
+
+	parameters, ok := r.Params[1].(map[string]any)
+	if !ok {
+		return errors.New("invalid parameters format")
+	}
+
+	p.Supported = extensions
+	p.Parameters = parameters
 	return nil
 }
 
@@ -65,22 +77,33 @@ func (p *MiningConfigureParams) GetVersionRolling() (*VersionRollingConfiguratio
 	if !ok {
 		return nil, errors.New("version-rolling.mask is not in the parameters")
 	}
-	mask, err := decodeBigEndian(rawMask.(string))
+	maskString, ok := rawMask.(string)
+	if !ok {
+		return nil, errors.New("version-rolling.mask is not a string")
+	}
+	mask, err := decodeBigEndian(maskString)
 	if err != nil {
 		return nil, fmt.Errorf("value: (%v) err: %w", rawMask, err)
 	}
-	b, ok := p.Parameters["version-rolling.min-bit-count"]
-	mbc := uint64(0)
-	if ok {
-		mbc = uint64(b.(float64))
-		if mbc > 255 {
-			return nil, errors.New("min-bit-count > 255")
+
+	var minBitCount uint8
+	if rawMinBitCount, ok := p.Parameters["version-rolling.min-bit-count"]; ok {
+		switch value := rawMinBitCount.(type) {
+		case float64:
+			if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 || value > math.MaxUint8 || value != math.Trunc(value) {
+				return nil, errors.New("min-bit-count must be an integer between 0 and 255")
+			}
+			minBitCount = uint8(value)
+		case uint8:
+			minBitCount = value
+		default:
+			return nil, errors.New("min-bit-count is not a number")
 		}
 	}
 
 	return &VersionRollingConfigurationRequest{
 		Mask:        mask,
-		MinBitCount: byte(mbc),
+		MinBitCount: minBitCount,
 	}, nil
 }
 
@@ -92,6 +115,9 @@ func (p *MiningConfigureParams) SetVersionRolling(x VersionRollingConfigurationR
 
 	p.Supported = append(p.Supported, "version-rolling")
 
+	if p.Parameters == nil {
+		p.Parameters = make(map[string]any)
+	}
 	p.Parameters["version-rolling.mask"] = encodeBigEndian(x.Mask)
 	p.Parameters["version-rolling.min-bit-count"] = x.MinBitCount
 
@@ -117,6 +143,9 @@ func (p *MiningConfigureParams) SetMinimumDifficulty(diff float64) error {
 
 	p.Supported = append(p.Supported, "minimum-difficulty")
 
+	if p.Parameters == nil {
+		p.Parameters = make(map[string]any)
+	}
 	p.Parameters["minimum-difficulty.value"] = diff
 
 	return nil
@@ -181,6 +210,9 @@ func (p *MiningConfigureParams) SetInfo(params InfoConfigurationRequest) error {
 
 	p.Supported = append(p.Supported, "info")
 
+	if p.Parameters == nil {
+		p.Parameters = make(map[string]any)
+	}
 	p.Parameters["info.connection-url"] = params.ConnectionURL
 	p.Parameters["info.hw-version"] = params.HWVersion
 	p.Parameters["info.sw-version"] = params.SWVersion
@@ -197,11 +229,14 @@ type VersionRollingConfigurationResult struct {
 
 // FromResponse parses the [MiningConfigureResult] from a [Response].
 func (p *MiningConfigureResult) FromResponse(r *Response) error {
-	result, ok := r.Result.(MiningConfigureResult)
-	if !ok {
+	switch result := r.Result.(type) {
+	case MiningConfigureResult:
+		*p = result
+	case map[string]any:
+		*p = MiningConfigureResult(result)
+	default:
 		return errors.New("invalid result type; should be map[string]interface{}")
 	}
-	*p = result
 
 	return nil
 }
@@ -259,6 +294,9 @@ func (p *MiningConfigureResult) GetVersionRolling() *VersionRollingConfiguration
 
 // SetVersionRolling adds the [ExtensionVersionRolling] response to the [MiningConfigureResult].
 func (p *MiningConfigureResult) SetVersionRolling(x VersionRollingConfigurationResult) error {
+	if *p == nil {
+		*p = make(MiningConfigureResult)
+	}
 	if _, ok := (*p)["version-rolling"]; ok {
 		return errors.New("result already contains version-rolling")
 	}
@@ -288,6 +326,9 @@ func (p *MiningConfigureResult) GetMinimumDifficulty() bool {
 
 // SetMinimumDifficulty adds the [ExtensionMinimumDifficulty] response to the [MiningConfigureResult].
 func (p *MiningConfigureResult) SetMinimumDifficulty(accepted bool) error {
+	if *p == nil {
+		*p = make(MiningConfigureResult)
+	}
 	if _, ok := (*p)["minimum-difficulty"]; ok {
 		return errors.New("result already contains minimum-difficulty")
 	}
@@ -314,6 +355,9 @@ func (p *MiningConfigureResult) GetSubscribeExtranonce() bool {
 
 // SetSubscribeExtranonce adds the [ExtensionSubscribeExtranonce] response to the [MiningConfigureResult].
 func (p *MiningConfigureResult) SetSubscribeExtranonce(accepted bool) error {
+	if *p == nil {
+		*p = make(MiningConfigureResult)
+	}
 	if _, ok := (*p)["subscribe-extranonce"]; ok {
 		return errors.New("result already contains subscribe-extranonce")
 	}
@@ -340,6 +384,9 @@ func (p *MiningConfigureResult) GetInfo() bool {
 
 // SetInfo adds the [ExtensionInfo] response to the [MiningConfigureResult].
 func (p *MiningConfigureResult) SetInfo(accepted bool) error {
+	if *p == nil {
+		*p = make(MiningConfigureResult)
+	}
 	if _, ok := (*p)["info"]; ok {
 		return errors.New("result already contains info")
 	}

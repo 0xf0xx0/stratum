@@ -69,13 +69,7 @@ func (p *MiningSubmitParams) FromRequest(r *Request) error {
 			return errors.New("invalid version_mask (not string)")
 		}
 
-		y, err := hex.DecodeString(rawVersionMask)
-		if err != nil {
-			return err
-		}
-		/// this seems to be parsed the wrong way round? i dont know why
-		swappedVersionMask := hex.EncodeToString(swapWordEndianness(y))
-		versionMask, err := decodeLittleEndian(swappedVersionMask)
+		versionMask, err := decodeBigEndian(rawVersionMask)
 		if err != nil {
 			return err
 		}

@@ -95,32 +95,50 @@ func (p *MiningSubscribeResult) FromResponse(r *Response) error {
 		return errors.New("invalid parameter length; must be 3")
 	}
 
-	subscriptions := result[0].([]any)
+	subscriptions, ok := result[0].([]any)
+	if !ok {
+		return errors.New("invalid subscriptions type; should be array")
+	}
 
 	idstr, ok := result[1].(string)
 	if !ok {
 		return errors.New("invalid session id")
 	}
 
-	extranonce2Size := uint64(result[2].(float64))
-
-	if extranonce2Size > math.MaxUint32 {
-		return errors.New("extraNonce2_size too big")
+	rawExtranonce2Size, ok := result[2].(float64)
+	if !ok {
+		return errors.New("invalid extranonce2 size; should be a number")
+	}
+	if math.IsNaN(rawExtranonce2Size) || math.IsInf(rawExtranonce2Size, 0) ||
+		rawExtranonce2Size < 0 || rawExtranonce2Size > math.MaxUint32 ||
+		rawExtranonce2Size != math.Trunc(rawExtranonce2Size) {
+		return errors.New("extranonce2 size must be an integer between 0 and 2^32-1")
 	}
 
-	p.Extranonce2Size = uint32(extranonce2Size)
+	p.Extranonce2Size = uint32(rawExtranonce2Size)
 
 	var err error
 	p.Subscriptions = make([]MiningSubscription, len(subscriptions))
-	for i, s := range subscriptions {
-		sub := s.([]any)
-		if len(sub) != 2 {
+	for i, rawSubscription := range subscriptions {
+		subscription, ok := rawSubscription.([]any)
+		if !ok {
+			return errors.New("invalid subscription type; should be array")
+		}
+		if len(subscription) != 2 {
 			return errors.New("incorrect subscription length; must be 2")
 		}
 
-		p.Subscriptions[i].Method = DecodeMethod(sub[0].(string))
+		method, ok := subscription[0].(string)
+		if !ok {
+			return errors.New("invalid subscription method; should be string")
+		}
+		sessionID, ok := subscription[1].(string)
+		if !ok {
+			return errors.New("invalid subscription session id; should be string")
+		}
 
-		p.Subscriptions[i].SessionID, err = DecodeID(sub[1].(string))
+		p.Subscriptions[i].Method = DecodeMethod(method)
+		p.Subscriptions[i].SessionID, err = DecodeID(sessionID)
 		if err != nil {
 			return err
 		}
